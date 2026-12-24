@@ -1,6 +1,6 @@
 # Status page
 
-**Status:** Active — off-box prober landed 2026-10-09; wired to notify.vyoh.gg 2026-10-10; Cloudflare Worker trigger deployed 2026-10-12; history strip moved to fixed 15-min slots over 24h 2026-10-12; alerts gated on in-run retries and two consecutive failed cycles 2026-10-29; Pages deploy retried once 2026-11-17. Next action 5 and 7 not yet confirmed done. 4 confirmed on 2026-10-29, yet the failed 2026-10-29 03:31 run (actor `sergeantjonas`) produced no email the owner saw — check where GitHub routes notification email.
+**Status:** Active — off-box prober landed 2026-10-09; wired to notify.vyoh.gg 2026-10-10; Cloudflare Worker trigger deployed 2026-10-12; history strip moved to fixed 15-min slots over 24h 2026-10-12; alerts gated on in-run retries and two consecutive failed cycles 2026-10-29; Pages deploy retried once 2026-11-17; `hello.vyoh.gg` added in a new `platform` group 2026-12-24. Next action 5 and 7 not yet confirmed done. 4 confirmed on 2026-10-29, yet the failed 2026-10-29 03:31 run (actor `sergeantjonas`) produced no email the owner saw — check where GitHub routes notification email.
 
 One page that says whether each public site on the shared VPS answers. Watches every tenant and belongs to none of them.
 
@@ -30,10 +30,11 @@ Edit `targets.toml` to add or remove. Each `[[target]]` block carries:
 | `host` | required | Public hostname, probed over HTTPS. |
 | `path` | `/` | URL path. API hostnames probe their health route. |
 | `expected` | `[200, 301, 302]` | Acceptable response codes. |
-| `group` | `"other"` | Display grouping on the page. `critical` renders first; other groups follow alphabetically. |
+| `group` | `"other"` | Display grouping on the page. `critical`, `platform` and `bytesized` render in that order; any other group follows alphabetically. |
 
 Current set:
 - **critical** — `vyoh.gg`, `api.vyoh.gg` (`/health`), `engram.vyoh.gg`, `api.engram.vyoh.gg` (`/ready`), `www.vyoh.gg`, `notify.vyoh.gg` (`/health`).
+- **platform** — `hello.vyoh.gg` (`/health`, only 200). Projects that the platform's deployer keeps up to date. When a failed deploy leaves one down, only the deployer's log says so. A swap takes about a second and going back at most about ten, so neither sends an alert.
 - **bytesized** — `plex`, `sonarr`, `radarr`, `bazarr`, `hydra`, `nzb`, `deluge`, `tautulli`, `files`. All reverse-proxied through netcup's `byte-proxy.conf` vhost; the auth gateway in front of each returns 302 which the default `expected` codes cover.
 
 Monitoring `notify.vyoh.gg` is the only way to catch "hub is down but box is up" — a case the workflow-failure-email fallback does not cover (probes to everything else succeed, nothing exits 1, no email).
@@ -47,7 +48,7 @@ Two states only:
 - **up** — probe returned an expected status code.
 - **down** — every attempt in the cycle failed or returned an unexpected code. The row shows the code or error.
 
-Each cycle tries a host up to three times, 5 s apart, and only calls it down if all three fail. Hosts are probed concurrently so a dead box costs one host's worth of timeouts, not fifteen. Every host's outcome goes to the Actions log (kept 90 days), including the failed attempts a retry absorbed — the deployed `status.json` artifacts expire after a day and only keep the last cycle's code.
+Each cycle tries a host up to three times, 5 s apart, and only calls it down if all three fail. Hosts are probed concurrently so a dead box costs one host's worth of timeouts, not one per host. Every host's outcome goes to the Actions log (kept 90 days), including the failed attempts a retry absorbed — the deployed `status.json` artifacts expire after a day and only keep the last cycle's code.
 
 Alerts are gated on two fields `status.json` carries per host: `fail_streak` (consecutive down cycles) and `alerted` (a down alert has gone out for the current outage). A down alert fires when `fail_streak` reaches 2 (`CONFIRM_CYCLES`); a recovery alert fires only when `alerted` is set, so a one-cycle blip still paints a red tick on the strip but sends nothing. `alerted` is set when the alert is attempted, not delivered — an undelivered alert fails the workflow and the failure email stands in for it, which keeps a box-down outage to one email rather than one per cycle. Once one POST fails (after its own retries on network errors and 5xx), the remaining alerts in that run are skipped and logged: the hub is almost certainly down with the box.
 
@@ -90,7 +91,7 @@ Window chosen is 24h because a per-probe strip at the original 5-min cadence (28
 
 Fresh targets start with just the latest entry, so every slot before it shows "no data". Within a day of continuous runs the strip fills.
 
-Why in `status.json` and not a separate `history.json`: fifteen hosts × ~96–120 entries a day (Worker plus hourly backup) × ~25 bytes ≈ 45 KB; one file, one fetch, one deploy step. If storage ever becomes a concern we can compact (state as single char, timestamps as deltas from `generated_at`), but it isn't close yet.
+Why in `status.json` and not a separate `history.json`: sixteen hosts × ~96–120 entries a day (Worker plus hourly backup) × ~25 bytes ≈ 48 KB; one file, one fetch, one deploy step. If storage ever becomes a concern we can compact (state as single char, timestamps as deltas from `generated_at`), but it isn't close yet.
 
 ## Open
 
