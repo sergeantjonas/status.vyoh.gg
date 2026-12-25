@@ -11,6 +11,10 @@ down alert fires only after CONFIRM_CYCLES such cycles in a row. Runner network
 blips and momentary proxy 502s usually clear before the next run and don't page.
 A recovery alert fires only for a host whose down alert fired.
 
+Each run also reads the certificate every host serves, and alerts once when one
+should have been renewed by now. That is separate from up and down: the site
+still works.
+
 If any alert fails to deliver to notify-hub, the script exits non-zero.
 GitHub Actions then emails the workflow-failure notification, which doubles as
 the box-is-down alert (the hub lives on the same box the prober watches).
@@ -52,6 +56,10 @@ RETRIES = 2
 RETRY_DELAY = 5
 # At the 15-min Worker cadence, a real outage alerts 15–30 min after it starts.
 CONFIRM_CYCLES = 2
+# Certbot renews with a third of the lifetime left. A share and not a number of
+# days, because Let's Encrypt is shortening its certificates. With 90 days this
+# warns at 22, a week after the first attempt to renew.
+CERT_WARN_SHARE = 1 / 4
 UA = "status.vyoh.gg prober (+https://github.com/sergeantjonas/status.vyoh.gg)"
 
 
@@ -93,14 +101,51 @@ def probe(host: str, path: str, expected: list[int]) -> tuple[bool, int, str | N
 	return ok, code, err, failures
 
 
-def notify(host: str, state: str, code: int, err: str | None, checked_at: int) -> bool:
-	"""POST a transition envelope to notify-hub. Return True on 2xx.
-	The envelope matches the hub's /messages contract: no `source` field
-	(the Bearer secret identifies the source), key has no whitespace."""
-	if not NOTIFY_HUB_URL or not NOTIFY_HUB_SECRET:
-		print(f"notify-hub not configured; could not deliver {host} {state}", file=sys.stderr)
-		return False
+def read_certificate(host: str) -> dict | None:
+	"""The certificate the host serves, or None when it cannot be read. An
+	expired one cannot: the handshake refuses it, and the probe reports down."""
+	try:
+		with socket.create_connection((host, 443), timeout=TIMEOUT) as sock:
+			with ssl.create_default_context().wrap_socket(sock, server_hostname=host) as tls:
+				cert = tls.getpeercert()
+		return {
+			"serial": cert["serialNumber"],
+			"issued": ssl.cert_time_to_seconds(cert["notBefore"]),
+			"expires": ssl.cert_time_to_seconds(cert["notAfter"]),
+		}
+	except (OSError, KeyError, ValueError) as e:
+		print(f"could not read the certificate of {host}: {e}", file=sys.stderr)
+		return None
 
+
+def renewal_overdue(cert: dict, now: int) -> bool:
+	return cert["expires"] - now < (cert["expires"] - cert["issued"]) * CERT_WARN_SHARE
+
+
+def certificate_envelopes(changes: list[tuple[str, dict, bool]], now: int) -> list[dict]:
+	"""One message per certificate, because several hosts can share one. The key
+	holds the serial, so the hub drops a repeat after a lost status.json. It also
+	drops the message for a host that gets the renewed certificate a run later."""
+	hosts: dict[tuple[str, bool], list[str]] = {}
+	certs: dict[str, dict] = {}
+	for host, cert, overdue in changes:
+		hosts.setdefault((cert["serial"], overdue), []).append(host)
+		certs[cert["serial"]] = cert
+	envelopes = []
+	for (serial, overdue), names in hosts.items():
+		days = (certs[serial]["expires"] - now) // 86400
+		more = f" and {len(names) - 1} more" if len(names) > 1 else ""
+		envelopes.append({
+			"key": f"cert:{serial}:{'expiring' if overdue else 'renewed'}",
+			"title": f"Certificate of {names[0]}{more} {'was not renewed' if overdue else 'is renewed'}",
+			"body": f"{days} days left. Used by: {', '.join(names)}"[:1000],
+			"url": "https://status.vyoh.gg/",
+		})
+	return envelopes
+
+
+def notify(host: str, state: str, code: int, err: str | None, checked_at: int) -> bool:
+	"""Tell notify-hub that a host went down or recovered. True on 2xx."""
 	if state == "down":
 		envelope = {
 			"key": f"{host}:down:{checked_at}",
@@ -115,6 +160,16 @@ def notify(host: str, state: str, code: int, err: str | None, checked_at: int) -
 			"body": f"HTTP {code}",
 			"url": "https://status.vyoh.gg/",
 		}
+	return post(envelope, f"{host} {state}")
+
+
+def post(envelope: dict, label: str) -> bool:
+	"""POST an envelope to notify-hub. Return True on 2xx.
+	The envelope matches the hub's /messages contract: no `source` field
+	(the Bearer secret identifies the source), key has no whitespace."""
+	if not NOTIFY_HUB_URL or not NOTIFY_HUB_SECRET:
+		print(f"notify-hub not configured; could not deliver {label}", file=sys.stderr)
+		return False
 
 	req = urllib.request.Request(
 		NOTIFY_HUB_URL,
@@ -134,17 +189,17 @@ def notify(host: str, state: str, code: int, err: str | None, checked_at: int) -
 			with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
 				if 200 <= resp.status < 300:
 					return True
-				print(f"notify-hub returned {resp.status} for {host} {state}", file=sys.stderr)
+				print(f"notify-hub returned {resp.status} for {label}", file=sys.stderr)
 				return False
 		except urllib.error.HTTPError as e:
 			# 5xx is hub trouble and worth another attempt. 4xx (bad envelope,
 			# bad secret) repeats identically. Either way a False fails the
 			# workflow so the owner sees it in the failure email.
-			print(f"notify-hub returned HTTP {e.code} for {host} {state}", file=sys.stderr)
+			print(f"notify-hub returned HTTP {e.code} for {label}", file=sys.stderr)
 			if e.code < 500:
 				return False
 		except Exception as e:
-			print(f"notify-hub POST failed for {host} {state}: {e}", file=sys.stderr)
+			print(f"notify-hub POST failed for {label}: {e}", file=sys.stderr)
 	return False
 
 
@@ -178,6 +233,7 @@ def main() -> None:
 	now = int(time.time())
 	results: list[dict] = []
 	transitions: list[tuple[str, str, int, str | None]] = []
+	cert_changes: list[tuple[str, dict, bool]] = []
 
 	targets = [
 		(t["host"], t.get("path", "/"), t.get("expected", [200, 301, 302]), t.get("group", "other"))
@@ -187,8 +243,9 @@ def main() -> None:
 	# timeouts rather than one per host.
 	with ThreadPoolExecutor(max_workers=len(targets) or 1) as pool:
 		outcomes = list(pool.map(lambda t: probe(*t[:3]), targets))
+		certs = list(pool.map(lambda t: read_certificate(t[0]), targets))
 
-	for (host, path, expected, group), (ok, code, err, failures) in zip(targets, outcomes):
+	for (host, path, expected, group), (ok, code, err, failures), cert in zip(targets, outcomes, certs):
 		state = "up" if ok else "down"
 		prev = previous.get(host, {})
 		history = update_history(prev.get("history", []), now, state)
@@ -207,11 +264,20 @@ def main() -> None:
 			transitions.append((host, "up", code, err))
 			alerted = False
 
+		cert_alerted = prev.get("cert_alerted", False)
+		# Only one that was read now: a stored one may have been renewed since.
+		if cert and renewal_overdue(cert, now) != cert_alerted:
+			cert_alerted = not cert_alerted
+			cert_changes.append((host, cert, cert_alerted))
+		cert = cert or prev.get("cert")
+
 		line = f"{host:24} {state:4} {describe(code, err)}"
 		if ok and failures:
 			line += f"  after {len(failures)} failed: {'; '.join(failures)}"
 		if not ok:
 			line += f"  streak {fail_streak}/{CONFIRM_CYCLES}"
+		if cert:
+			line += f"  cert {(cert['expires'] - now) // 86400}d"
 		# Flushed so it lands ahead of notify's stderr lines in the Actions log.
 		print(line, flush=True)
 
@@ -228,12 +294,17 @@ def main() -> None:
 			"history": history,
 			"fail_streak": fail_streak,
 			"alerted": alerted,
+			"cert": cert,
+			"cert_alerted": cert_alerted,
 		})
 
-	STATUS.write_text(json.dumps({
-		"generated_at": now,
-		"targets": results,
-	}, indent=2) + "\n")
+	def write_status() -> None:
+		STATUS.write_text(json.dumps({
+			"generated_at": now,
+			"targets": results,
+		}, indent=2) + "\n")
+
+	write_status()
 
 	all_delivered = True
 	for host, state, code, err in transitions:
@@ -244,8 +315,20 @@ def main() -> None:
 			print(f"skipped notify-hub for {host} {state}", file=sys.stderr)
 		elif not notify(host, state, code, err, now):
 			all_delivered = False
+	for envelope in certificate_envelopes(cert_changes, now):
+		if not all_delivered:
+			print(f"skipped notify-hub for {envelope['key']}", file=sys.stderr)
+		elif not post(envelope, envelope["key"]):
+			all_delivered = False
 
 	if not all_delivered:
+		# Unlike an outage, nothing else would name the certificate later, so the
+		# next run tries again. The hub drops what did arrive after all.
+		changed = {host for host, _, _ in cert_changes}
+		for result in results:
+			if result["host"] in changed:
+				result["cert_alerted"] = not result["cert_alerted"]
+		write_status()
 		sys.exit(1)
 
 

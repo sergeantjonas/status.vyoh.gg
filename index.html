@@ -551,6 +551,10 @@
 			left.textContent = streak !== null
 				? `${t.state === 'up' ? 'Up' : 'Down'} for ${streak.atLeast ? `${fmtWindow(streak.seconds)}+` : fmtDuration(streak.seconds)}`
 				: '—';
+			if (t.cert_alerted && t.cert) {
+				const days = Math.max(0, Math.floor((t.cert.expires - endTs) / 86400));
+				left.textContent += ` · certificate not renewed, ${days}d left`;
+			}
 			const right = document.createElement('span');
 			if (uptime !== null && history.length >= 2) {
 				const windowSec = history[history.length - 1][0] - history[0][0];
