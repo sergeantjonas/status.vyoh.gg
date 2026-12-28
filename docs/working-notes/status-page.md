@@ -1,6 +1,6 @@
 # Status page
 
-**Status:** Active — off-box prober landed 2026-10-09; wired to notify.vyoh.gg 2026-10-10; Cloudflare Worker trigger deployed 2026-10-12; history strip moved to fixed 15-min slots over 24h 2026-10-12; alerts gated on in-run retries and two consecutive failed cycles 2026-10-29; Pages deploy retried once 2026-11-17; `hello.vyoh.gg` added in a new `platform` group 2026-12-24; certificates that are not renewed alert since 2026-12-25. Next action 5 and 7 not yet confirmed done. 4 confirmed on 2026-10-29, yet the failed 2026-10-29 03:31 run (actor `sergeantjonas`) produced no email the owner saw — check where GitHub routes notification email.
+**Status:** Active — off-box prober landed 2026-10-09; wired to notify.vyoh.gg 2026-10-10; Cloudflare Worker trigger deployed 2026-10-12; history strip moved to fixed 15-min slots over 24h 2026-10-12; alerts gated on in-run retries and two consecutive failed cycles 2026-10-29; Pages deploy retried once 2026-11-17; `hello.vyoh.gg` added in a new `platform` group 2026-12-24; `artifacts.vyoh.gg` added there 2026-12-28; certificates that are not renewed alert since 2026-12-25. Next action 5 and 7 not yet confirmed done. 4 confirmed on 2026-10-29, yet the failed 2026-10-29 03:31 run (actor `sergeantjonas`) produced no email the owner saw — check where GitHub routes notification email.
 
 One page that says whether each public site on the shared VPS answers. Watches every tenant and belongs to none of them.
 
@@ -35,7 +35,7 @@ Edit `targets.toml` to add or remove. Each `[[target]]` block carries:
 
 Current set:
 - **critical** — `vyoh.gg`, `api.vyoh.gg` (`/health`), `engram.vyoh.gg`, `api.engram.vyoh.gg` (`/ready`), `www.vyoh.gg`, `notify.vyoh.gg` (`/health`).
-- **platform** — `hello.vyoh.gg` (`/health`, only 200). Projects that the platform's deployer keeps up to date. When a failed deploy leaves one down, only the deployer's log says so. A swap takes about a second and going back at most about ten, so neither sends an alert.
+- **platform** — `hello.vyoh.gg`, `artifacts.vyoh.gg` (both `/health`, only 200). Projects that the platform's deployer keeps up to date. When a failed deploy leaves one down, only the deployer's log says so. A swap takes about a second and going back at most about ten, so neither sends an alert.
 - **bytesized** — `plex`, `sonarr`, `radarr`, `bazarr`, `hydra`, `nzb`, `deluge`, `tautulli`, `files`. All reverse-proxied through netcup's `byte-proxy.conf` vhost; the auth gateway in front of each returns 302 which the default `expected` codes cover.
 
 Monitoring `notify.vyoh.gg` is the only way to catch "hub is down but box is up" — a case the workflow-failure-email fallback does not cover (probes to everything else succeed, nothing exits 1, no email).
