@@ -1,0 +1,40 @@
+/* The font is that of vyoh.gg. The top of the page is one field in the colour of the state. */
+@font-face {
+  font-family: "Geist";
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("./fonts/geist.woff2") format("woff2");
+}
+:root {
+  --background: light-dark(#ffffff, #0c0c0e);
+  --card: light-dark(#ffffff, #141417);
+  --popover: light-dark(#f5f5f6, #1d1d21);
+  --foreground: light-dark(#18181b, #f0f0f2);
+  --muted-foreground: light-dark(#5b5b64, #a3a3ad);
+  --border: light-dark(#e2e2e6, #2a2a2f);
+  --input: light-dark(#7c7c86, #76767f);
+  --primary: light-dark(#18181b, #f0f0f2);
+  --primary-foreground: light-dark(#ffffff, #18181b);
+  --primary-hover: light-dark(#33333a, #d8d8dd);
+  --primary-press: light-dark(#45454d, #c4c4cb);
+  --ring: light-dark(#18181b, #f0f0f2);
+  --destructive: light-dark(#c4122f, #ff7d8c);
+  --warning: light-dark(#8a5504, #f9d27a);
+  --success: light-dark(#1a7f45, #5fd08c);
+  --font-sans: "Geist", system-ui, sans-serif;
+  --radius: 0.75rem;
+  --radius-control: 0.5rem;
+  --weight-heading: 650;
+  --control: 2.125rem;
+  --duration: 140ms;
+  --enter: translateY(0.375rem);
+
+  /* The same in light and dark, with white words on each. */
+  --field: #45454d;
+  &[data-state="up"] {
+    --field: #14693a;
+  }
+  &[data-state="down"] {
+    --field: #b3102b;
+  }
+}

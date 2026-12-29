@@ -8,7 +8,7 @@ Cross-project constraints live in [`~/dev/commonplace`](https://github.com/serge
 
 ## Notes
 
-- [status-page.md](status-page.md) — the arc that drives everything else. The prober, the page, what each state means, what is deferred. Read before changing any of them.
+- [status-page.md](status-page.md) — how the page decides what to say, and why it is built this way. Read before changing `src/poll.ts`.
 
 ## Status convention
 
