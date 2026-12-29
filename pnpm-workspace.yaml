@@ -1,0 +1,12 @@
+# No dependency may run a script while it installs. One that asks to stops the
+# install, and is then allowed or refused by name under `allowBuilds`.
+strictDepBuilds: true
+
+# A new version waits a day before it can be installed, so a bad release is
+# usually pulled before it reaches this project. Our own packages skip the wait.
+minimumReleaseAge: 1440
+minimumReleaseAgeExclude:
+  - "@vyoh/*"
+
+# A fresh clone installs by itself the first time a script runs.
+verifyDepsBeforeRun: install

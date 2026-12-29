@@ -1,0 +1,36 @@
+{
+  "name": "status.vyoh.gg",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Whether the sites on vyoh.gg answer.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "packageManager": "pnpm@12.31.0+sha512.90cdfee8c65ef9820815252693b0ca14d16bb15283fb5729d82b37dc33c46f69a0dc2539c0cca8a7f737a5a1e20a351d630611ce0809504f824daa7e36f4b9d0",
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "26.15.1",
+      "onFail": "download"
+    }
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "format": "biome check --write",
+    "check": "biome check && tsc -p tsconfig.json && tsc -p tsconfig.tools.json && node --test tests/*.test.ts",
+    "browsers": "playwright install chromium firefox webkit",
+    "test:page": "playwright test",
+    "test:live": "LIVE=1 playwright test",
+    "verify": "pnpm run check && pnpm run build && pnpm run test:page"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@biomejs/biome": "2.6.12",
+    "@playwright/test": "1.66.1",
+    "@types/node": "26.6.12",
+    "@vyoh/ui": "0.10.0",
+    "typescript": "7.1.2",
+    "vite": "8.4.6"
+  }
+}
