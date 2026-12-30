@@ -22,6 +22,7 @@
     "browsers": "playwright install chromium firefox webkit",
     "test:page": "playwright test",
     "test:live": "LIVE=1 playwright test",
+    "pictures": "vite build && node scripts/pictures.ts",
     "verify": "pnpm run check && pnpm run build && pnpm run test:page"
   },
   "devDependencies": {

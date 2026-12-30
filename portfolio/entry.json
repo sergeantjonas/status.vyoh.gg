@@ -1,0 +1,19 @@
+{
+  "form": 1,
+  "id": "status",
+  "name": "Status",
+  "sentence": "Says in a few words whether all my sites work.",
+  "runsOn": "outside",
+  "code": "https://github.com/sergeantjonas/status.vyoh.gg",
+  "room": {
+    "order": 4,
+    "ground": "#14693a",
+    "text": "#ffffff",
+    "open": "https://status.vyoh.gg/",
+    "note": "The pictures have made-up sites.",
+    "pictures": {
+      "laptop": "A green page that says Everything is fine, with a list of sites and a strip of the last 90 days for each.",
+      "phone": "The same page on a phone when one site is down: red, with the name of the site and since when."
+    }
+  }
+}

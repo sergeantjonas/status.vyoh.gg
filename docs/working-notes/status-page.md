@@ -19,4 +19,5 @@ Why the page is not on a server of ours is in [`commonplace/status-page.md`](htt
 - **The switch for light and dark is the HTML of `ModeSwitch` from `@vyoh/ui`, by hand.** The build draws its icons in the page, and a script of one line right after it marks the chosen button. With both in `main.ts`, the buttons would move once that arrives. The policy knows that script by its hash.
 - **The policy is in a `<meta>` tag,** because GitHub Pages sets no headers of ours. So it cannot say who may put the page in a frame.
 - **axe runs in Chromium only.** It takes Playwright's WebKit 27.2 down, also on an empty page (2026-12-28).
+- **The pictures in `portfolio/` have made-up sites,** in `scripts/made-up.ts` and apart from the answers of the tests, because those have the real names. The script comes from `artifacts`. Only here a picture can have an answer of its own, so that one shows a good day and another an outage.
 - **The tests use made-up answers,** and put them in the place of pulse in the browser. Only `test:live` asks the real one.

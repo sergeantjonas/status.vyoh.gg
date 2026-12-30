@@ -12,6 +12,7 @@ One page that says whether the sites on `vyoh.gg` answer: <https://status.vyoh.g
 pnpm dev                # the page on the real pulse
 pnpm run browsers       # once: the browsers for the tests
 pnpm run verify         # everything that the pipeline runs
+pnpm run pictures       # takes the pictures in portfolio/ again, with made-up sites
 pnpm run test:live      # the built page on the real pulse, after `pnpm run build`
 ```
 
@@ -30,6 +31,8 @@ A push to `main` publishes the page when `verify` is good (`.github/workflows/pa
 | `src/view.ts`, `words.ts` | the HTML and the words |
 | `src/look.css`, `styles.css` | the look, on top of `@vyoh/ui` |
 | `vite.config.ts` | the build, with the security policy of the page |
+| `portfolio/` | what Prism, a site with a room for each app, shows of this page |
+| `scripts/` | takes the pictures for it, from the built page |
 
 - **A new address that the page asks** goes in the policy too, or the browser refuses it.
 - **Text of pulse goes through `safe()`** before it is HTML.
