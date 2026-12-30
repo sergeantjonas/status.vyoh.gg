@@ -278,6 +278,70 @@ test('works with the keyboard, and keeps what was chosen', async ({ page }) => {
   await expect(page.getByRole('radio', { name: 'Dark' })).toBeChecked();
 });
 
+test('both choices keep their ring after an arrow key, until a click', async ({ page }) => {
+  await page.clock.setFixedTime(NOW);
+  await standIn(page, answer());
+  await page.goto('/');
+  for (const [name, first, second] of [
+    ['How far back', '90 days', '24 hours'],
+    ['Light or dark', 'System', 'Light'],
+  ] as const) {
+    const choice = page.getByRole('group', { name });
+    const one = (word: string) => choice.getByRole('radio', { name: word, exact: true });
+    await one(first).focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(one(second)).toBeFocused();
+    await expect(one(second)).toHaveCSS('outline-style', 'solid');
+    await choice.locator('label', { hasText: first }).click();
+    await expect(one(first)).toBeChecked();
+    await expect(choice).not.toHaveAttribute('data-keys');
+  }
+});
+
+test('the switch stands still while the page loads', async ({ page, context, baseURL }) => {
+  await context.addCookies([{ name: 'vyoh-mode', value: 'dark', url: baseURL ?? '' }]);
+  await page.clock.setFixedTime(NOW);
+  await standIn(page, answer());
+  let go = () => {};
+  const held = new Promise<void>((done) => {
+    go = done;
+  });
+  await page.route('**/assets/*.js', async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto('/', { waitUntil: 'commit' });
+  const buttons = page.locator('#mode label');
+  await expect(buttons).toHaveCount(3);
+  const places = () =>
+    buttons.evaluateAll((all) =>
+      all.map((one) => [one.getBoundingClientRect().left, one.getBoundingClientRect().width]),
+    );
+  await expect(page.getByRole('radio', { name: 'Dark', exact: true })).toBeChecked();
+  const before = await places();
+  go();
+  await expect(headline(page)).toHaveText('Everything is fine');
+  expect(await places()).toEqual(before);
+});
+
+test('going back shows what was chosen on another site since', async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  const choose = (value: string) =>
+    context.addCookies([{ name: 'vyoh-mode', value, url: baseURL ?? '' }]);
+  await standIn(page, answer());
+  await choose('dark');
+  await page.goto('/');
+  await expect(page.getByRole('radio', { name: 'Dark', exact: true })).toBeChecked();
+  await page.goto('about:blank');
+  await choose('light');
+  await page.goBack();
+  await expect(page.locator('html')).toHaveAttribute('data-mode', 'light');
+  await expect(page.getByRole('radio', { name: 'Light', exact: true })).toBeChecked();
+});
+
 test('what a finger touches is high enough, and a narrow phone is wide enough', async ({
   page,
   isMobile,

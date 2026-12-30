@@ -198,8 +198,8 @@ importers:
         specifier: 26.6.12
         version: 26.6.12
       '@vyoh/ui':
-        specifier: 0.10.0
-        version: 0.10.0(@playwright/test@1.66.1)(vite@8.4.6(@types/node@26.6.12))
+        specifier: 0.14.0
+        version: 0.14.0(@playwright/test@1.66.1)(vite@8.4.6(@types/node@26.6.12))
       node:
         specifier: runtime:26.15.1
         version: runtime:26.15.1
@@ -531,8 +531,8 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@vyoh/ui@0.10.0':
-    resolution: {integrity: sha512-ubTWlX1rhNRVeu/m5PKUiAiz9D1MkcPbYWt77Lsn7aHGizg60voPgxQIyKsyLDU3ud9zWyiTfpnmk255xPHvXw==}
+  '@vyoh/ui@0.14.0':
+    resolution: {integrity: sha512-2+d67CP1pA0vwMcI7RsgY7N/ZaU/+hoPuaXS8S6QtgLLABWcxb25sS8VigPyhK/DOtRGt6Di7xDdQ4T4vaKcpw==}
     peerDependencies:
       '@playwright/test': ^1.66.1
       react: ^19.3.1
@@ -1049,7 +1049,7 @@ snapshots:
   '@typescript/typescript-win32-x64@7.1.2':
     optional: true
 
-  '@vyoh/ui@0.10.0(@playwright/test@1.66.1)(vite@8.4.6(@types/node@26.6.12))':
+  '@vyoh/ui@0.14.0(@playwright/test@1.66.1)(vite@8.4.6(@types/node@26.6.12))':
     dependencies:
       '@standard-schema/spec': 1.1.0
     optionalDependencies:

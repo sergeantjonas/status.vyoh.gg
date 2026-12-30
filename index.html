@@ -29,11 +29,35 @@
     </main>
     <footer class="wide">
       <p class="quiet">Checked every minute. Down means that three checks in a row failed.</p>
-      <fieldset class="ui-mode-switch" id="mode" aria-label="Light or dark">
-        <label><input type="radio" name="mode" value="system" /><span>System</span></label>
-        <label><input type="radio" name="mode" value="light" /><span>Light</span></label>
-        <label><input type="radio" name="mode" value="dark" /><span>Dark</span></label>
+      <!-- As `ModeSwitch` of `@vyoh/ui`. The build puts the drawings in. Without
+           `autocomplete="off"`, Chrome marks an older choice again after going back. -->
+      <fieldset class="ui-mode-switch ui-choice-icons" id="mode" aria-label="Light or dark">
+        <label title="System">
+          <input type="radio" name="mode" autocomplete="off" value="system" checked />
+          <span>
+            <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="{{monitorIcon}}" /></svg>
+            <span>System</span>
+          </span>
+        </label>
+        <label title="Light">
+          <input type="radio" name="mode" autocomplete="off" value="light" />
+          <span>
+            <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="{{sunIcon}}" /></svg>
+            <span>Light</span>
+          </span>
+        </label>
+        <label title="Dark">
+          <input type="radio" name="mode" autocomplete="off" value="dark" />
+          <span>
+            <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="{{moonIcon}}" /></svg>
+            <span>Dark</span>
+          </span>
+        </label>
       </fieldset>
+      <script>
+        // Before the first paint, because the buttons move when another one is chosen.
+        document.querySelector(`#mode [value=${document.documentElement.dataset.mode ?? 'system'}]`).checked = true;
+      </script>
     </footer>
     <script type="module" src="/src/main.ts"></script>
   </body>
