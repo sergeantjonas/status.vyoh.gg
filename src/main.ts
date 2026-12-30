@@ -37,14 +37,23 @@ function show(now: Now) {
   Object.assign(shown, parts);
 }
 
-/** Keeps the rows that are open, and where the keyboard is. */
+/** Keeps the rows that are open, and where the keyboard is, with its ring. */
 function put(place: HTMLElement, html: string) {
   const stops = () => [...place.querySelectorAll<HTMLElement>('a, summary, input')];
   const at = stops().indexOf(document.activeElement as HTMLElement);
+  const hasKeys = document.activeElement?.closest('fieldset')?.hasAttribute('data-keys');
   place.innerHTML = html;
   for (const id of open) document.getElementById(id)?.setAttribute('open', '');
-  if (at >= 0) stops()[at]?.focus({ preventScroll: true });
+  if (at < 0) return;
+  const stop = stops()[at];
+  if (hasKeys) stop?.closest('fieldset')?.setAttribute('data-keys', '');
+  stop?.focus({ preventScroll: true });
 }
+
+// For the focus ring of a choice: Safari does not say `:focus-visible` after an arrow key there.
+const choiceOf = ({ target }: Event) => (target as Element).closest?.('fieldset');
+document.addEventListener('keydown', (event) => choiceOf(event)?.setAttribute('data-keys', ''));
+document.addEventListener('pointerdown', (event) => choiceOf(event)?.removeAttribute('data-keys'));
 
 document.addEventListener('change', ({ target }) => {
   if (!(target instanceof HTMLInputElement)) return;
@@ -91,8 +100,5 @@ function setMode(mode: string) {
   // biome-ignore lint/suspicious/noDocumentCookie: `mode.js` reads this before the page is drawn, and the Cookie Store API answers after it.
   document.cookie = `vyoh-mode=${mode}; path=/; max-age=${mode === 'system' ? 0 : 31536000}; samesite=lax${everySite}${onlyHttps}`;
 }
-const mode = document.documentElement.dataset.mode ?? 'system';
-for (const input of document.querySelectorAll<HTMLInputElement>('input[name=mode]'))
-  input.checked = input.value === mode;
 
 follow({ url: PULSE, own: OWN, show });
